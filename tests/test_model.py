@@ -35,9 +35,19 @@ def test_model_helpers_delegate_to_hugging_face(monkeypatch):
     assert load_base_model("demo")["model"] == "demo"
 
 
-def test_prepare_model_for_training_returns_peft_ready_model():
+def test_prepare_model_for_training_returns_peft_ready_model(monkeypatch):
+    import peft
+
     class FakeModel:
         is_prepared = False
+
+    def fake_get_peft_model(model, config):
+        assert config.r > 0
+        assert config.task_type is not None
+        model.is_prepared = True
+        return model
+
+    monkeypatch.setattr(peft, "get_peft_model", fake_get_peft_model)
 
     result = prepare_model_for_training(FakeModel())
 
